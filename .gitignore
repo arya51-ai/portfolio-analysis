@@ -1,0 +1,29 @@
+# Portfolio data (sensitive financial information)
+*.csv
+!sample_portfolio.csv
+
+# Output artifacts
+by_symbol.csv
+portfolio_action_list.csv
+decide_call_sheet.csv
+quant.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
