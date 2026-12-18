@@ -1,103 +1,98 @@
 # Portfolio Analysis Toolkit
 
-A Python toolkit for analyzing multi-account stock portfolios: consolidation, tax-loss harvesting opportunities, concentration analysis, and performance tracking.
+Portfolio Analysis Toolkit is a set of Python scripts that consolidate multi-account stock CSV exports and report tax-loss harvest candidates, concentration, and performance.
 
-## Features
+## What you need
 
-- **Duplicate detection** — identifies identical exports from multiple brokers
-- **Multi-account consolidation** — merges positions across all accounts with cross-reference tracking
-- **Tax-loss harvesting analysis** — categorizes losses by holding period for strategic tax planning
-- **Concentration analysis** — identifies top holdings and risk concentration
-- **Damage assessment** — flags underwater positions, dead weight (down >90%), and warrant holdings
-- **Winner/loser tracking** — sorts by realized and unrealized P/L
-- **Symbol aggregation** — rolls up positions by ticker across all accounts
+- Python 3
+- One CSV export per brokerage account
 
-## Quick Start
+Required columns: `Symbol`, `Quantity`, `Purchase Price`, `Current Price`, `Trade Date`
 
-### Setup
-
-```bash
-git clone https://github.com/yourusername/portfolio-analysis.git
-cd portfolio-analysis
-python3 -m pip install --upgrade pip  # optional
-```
-
-### Export Your Data
-
-Export holdings from each of your brokerage accounts as CSV:
-
-**Required columns:** `Symbol`, `Quantity`, `Purchase Price`, `Current Price`, `Trade Date`
-
-Example format (compatible with most brokers):
 ```
 Symbol,Quantity,Purchase Price,Current Price,Trade Date
 AAPL,10,150.00,180.00,20240101
 MSFT,5,300.00,420.00,20230615
 ```
 
-Place all exports in your Downloads folder:
+Place the exports in Downloads:
+
 ```
 ~/Downloads/portfolio.csv
 ~/Downloads/portfolio (1).csv
 ~/Downloads/portfolio (2).csv
 ```
 
-### Run Analysis
+`sample_portfolio.csv` in this repo matches that column layout.
+
+## Run
+
+1. Clone the repo.
+
+```bash
+git clone https://github.com/arya51-ai/portfolio-analysis.git
+cd portfolio-analysis
+python3 -m pip install --upgrade pip  # optional
+```
+
+2. Consolidate the accounts.
 
 ```bash
 python3 analyze.py
 ```
 
-Output:
-- Console summary (per-account breakdown, consolidated stats, top holdings, winners/losers, damage assessment)
-- `by_symbol.csv` — aggregated by ticker across all accounts
+The console prints a per-account breakdown, consolidated stats, top holdings, winners and losers, and a damage assessment. The script also writes `by_symbol.csv`, rolled up by ticker across accounts.
 
-### Tax-Loss Harvesting
-
-For tax planning within a fiscal year:
+3. Print the tax-loss report for a fiscal year.
 
 ```bash
 python3 tax.py
 ```
 
-Shows:
-- Total unrealized gains and losses
-- Harvestable losses segmented by holding period (>1 year, <1 year, unknown date)
-- Dead weight holdings (down >90%)
-- Taxable gains available to offset harvested losses
+`tax.py` prints total unrealized gains and losses, harvestable losses by holding period (more than 1 year, less than 1 year, unknown date), dead weight holdings (down more than 90%), and taxable gains available to offset harvested losses.
 
-## How It Works
+## What the scripts cover
 
-### Consolidation (analyze.py)
+- Duplicate detection: identical broker exports are dropped by MD5 hash of the file
+- Multi-account consolidation: positions merge, with a record of which accounts hold each ticker
+- Tax-loss harvesting: losses split by holding period
+- Concentration: top holdings and how much of the book they are
+- Damage flags: underwater positions, dead weight (down more than 90%), delisted names, and warrant holdings
+- Winner and loser lists, sorted by realized and unrealized P/L
+- Symbol aggregation into `by_symbol.csv`
 
-1. **Duplicate detection:** MD5 hash of each file to identify and drop duplicates
-2. **Parsing:** Extracts qty, purchase price (cost basis), current price from each export
-3. **Per-account summary:** Shows account-level totals and P/L%
-4. **Consolidated view:** Merges all accounts, calculates net position, concentration
-5. **Damage stats:** Flags positions underwater, severely underwater (>90% loss), delisted, warrants
-6. **Symbol aggregation:** Rolls up duplicates by ticker, tracks which accounts hold each position
+`quant.py` is quantitative metrics and statistics. `decide_call_sheet.py` is a decision framework for tax and reallocation actions. The run steps above cover `analyze.py` and `tax.py`.
 
-### Tax Planning (tax.py)
+## How analyze.py works
 
-1. **Trade date parsing:** Extracts holding period from trade dates
-2. **Loss categorization:** Separates harvested losses into long-term (>1yr) and short-term
-3. **Dead weight:** Identifies candidates down >90% for immediate tax planning
-4. **Offsetting gains:** Calculates net gains and loss-offset capacity
+1. Hash each file with MD5 and drop duplicates.
+2. Read quantity, purchase price (cost basis), and current price from each export.
+3. Print account-level totals and P/L%.
+4. Merge the accounts into one book and compute concentration.
+5. Flag positions that are underwater, down more than 90%, delisted, or warrants.
+6. Roll positions up by ticker and record which accounts hold each one.
 
-## File Structure
+## How tax.py works
+
+1. Read the holding period from the trade date.
+2. Split harvestable losses into long-term (more than 1 year) and short-term.
+3. List dead weight candidates (down more than 90%).
+4. Compute net gains and how much loss can offset them.
+
+## Files
 
 ```
 .
 ├── README.md              # This file
-├── analyze.py             # Multi-account consolidation & performance analysis
+├── analyze.py             # Multi-account consolidation and performance
 ├── tax.py                 # Tax-loss harvesting categorization
-├── quant.py               # Quantitative metrics & statistics
-├── decide_call_sheet.py   # Decision framework for tax/reallocation actions
+├── quant.py               # Quantitative metrics and statistics
+├── decide_call_sheet.py   # Decision framework for tax and reallocation actions
 ├── sample_portfolio.csv   # Example export format
 └── .gitignore
 ```
 
-## Example Output
+## Example output
 
 ```
 CONSOLIDATED (all unique accounts)
@@ -115,21 +110,22 @@ TSLA  22,100.0   15.2% 28,000.0 -5,900.0  -21.1%
 ...
 ```
 
-## Tax Implications
+## Tax notes
 
-This toolkit helps identify opportunities but is not tax advice. Consult a tax professional before executing any harvest. Key considerations:
+These scripts list candidates. They are not tax advice. Consult a tax professional before executing any harvest.
 
-- **Holding periods:** Positions held >1 year qualify for long-term capital gains rates
-- **Wash sales:** Repurchasing a substantially identical security within 30 days cancels the loss
-- **Net deduction cap:** Individuals can deduct net capital losses up to $3,000/year against ordinary income
-- **Carryforward:** Excess losses carry to future years indefinitely
+- Positions held more than 1 year fall under long-term capital gains rates.
+- Wash sale: repurchasing a substantially identical security within 30 days cancels the loss.
+- Individuals can deduct net capital losses up to $3,000 a year against ordinary income.
+- Excess losses carry forward to later years.
 
 ## Contributing
 
-Bug reports and pull requests welcome. If you find data export format issues, file an issue with:
+Bug reports and pull requests are welcome. For a data export the parser does not recognize, open an issue with:
+
 - Broker name
-- Column headers from your export
-- Sample row (with data redacted)
+- Column headers from the export
+- One sample row, with data redacted
 
 ## License
 
